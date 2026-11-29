@@ -23,6 +23,21 @@ impl<K: Hash + Eq, V: Clone> CacheEntry<K, V> {
     }
 
     #[inline]
+    pub(crate) fn swap_key(&mut self, new_key: K) -> K {
+        std::mem::replace(&mut self.key, new_key)
+    }
+
+    #[inline]
+    pub(crate) fn swap_value(&mut self, new_value: V) -> V {
+        std::mem::replace(&mut self.value, new_value)
+    }
+
+    #[inline]
+    pub(crate) fn set_expires(&mut self, expires: u64) {
+        self.expires = expires;
+    }
+
+    #[inline]
     pub(crate) fn is_live(&self) -> bool {
         !util::is_expired(self.expires)
     }
