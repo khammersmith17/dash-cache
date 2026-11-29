@@ -429,7 +429,7 @@ where
 
     fn insert_entry(&mut self, key: K, value: V, expires: u64) {
         // Container to store user fields, so they are not dropped until the end of the cache state
-        // update. Drop may be user defined and may panic.
+        // update. Drop may be user defined and may panic, leaving the cache inconsistent.
         let mut _evicted: Option<(K, K, V)> = None;
         let idx = if self.is_full() {
             match self.node_map.get(&key) {

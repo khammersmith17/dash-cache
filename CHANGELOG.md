@@ -4,17 +4,20 @@
 
 ### Bug fixes
 
-- **A panic in a user's `Clone` or `Drop` no longer corrupts a shard.** Shard operations called user code partway through updating the key map, the recency list and the slab, so a panic could leave an entry in the slab that the map and list no longer tracked. The shard then rejected every new insert, and in release builds the next insert wrote past the shard's capacity, and stale list indices could be read out of bounds. Both are undefined behavior. User code now runs before the shard is mutated, and evicted keys and values are dropped only once it is consistent again. This matters most for `DashCache`, where a panic in one task leaves the shard in use by every other task.
-- `SharedVecRef::clear` no longer drops entries twice if one entry's `Drop` panics. `SlabShard::drain` now clears the slab even if dropping a key in the map panics.
+- **Remove UB when `Clone` or `Drop` panics** Shard operations called user code partway through updating the key map, the recency list and the slab, so a panic could leave an entry in the slab that the map and list no longer tracked
+    - All possibly user defined code is called before any `unsafe` code.
+    - `SharedVecRef::clear` no longer drops entries twice if one entry's `Drop` panics. `SlabShard::drain` now clears the slab even if dropping a key in the map panics.
 - `SlabVec::push` now checks `len < capacity` in release builds too.
-- Promotions and evictions queued by `DashCache::get` are no longer dropped when a queue is full. They go to an overflow buffer instead, and the one reader that brings the overflow to a multiple of the queue size drains everything early, so its memory stays bounded without writes. Previously, promotions and evictions pushed to a full queue were silently dropped.
+- Promotions and evictions queued by `DashCache::get` are no longer dropped when a queue is full. 
+    - They go to an overflow buffer instead, and the one reader drains when the upper bound capacity is reached. 
+    - Previously, promotions and evictions pushed to a full queue were silently dropped.
 - `update` and `update_with_ttl` now return `Err(CacheError::KeyNotExist)` for an expired entry instead of updating it in place.
-- `SharedVecRef::push_item` now checks `len < cap` in release builds too (`assert!` instead of `debug_assert!`), so an out-of-bounds write panics instead of corrupting memory.
+- `SharedVecRef::push_item` now checks `len < cap` in release builds, so an out-of-bounds write panics instead of corrupting memory.
 
 ### Internal
 
 - `DashCache` shard routing uses a multiply-shift range reduction on 32 bits from the middle of the key's hash instead of `hash % num_shards`.
-- Remove the manual `unsafe impl Send + Sync` for `CacheQueue`; it is now made only of atomics, so both are derived automatically.
+- Remove the manual `unsafe impl Send + Sync` for `CacheQueue` after removing the `UnsafeCell` around the buffer.
 
 ### CI
 

@@ -20,6 +20,7 @@ pub(crate) trait SlabBackend<K: Hash + Eq, V: Clone> {
 }
 
 /// Container to ensure the slab is cleared safely even when user code panics.
+/// Simply wraps the slab in a type wrapper and clears the slab when dropped.
 pub(crate) struct SlabClear<'a, K, V, Sl>
 where
     K: Hash + Eq,
