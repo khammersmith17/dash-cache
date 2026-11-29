@@ -446,9 +446,9 @@ where
                     debug_assert!((stale_idx as usize) < self.slab.len());
                     let stale_entry = self.slab.get_entry_mut(stale_idx as usize);
 
-                    let stale_slab_key = std::mem::replace(&mut stale_entry.key, new_key);
-                    let stale_value = std::mem::replace(&mut stale_entry.value, value);
-                    let _ = std::mem::replace(&mut stale_entry.expires, expires);
+                    let stale_slab_key = stale_entry.swap_key(new_key);
+                    let stale_value = stale_entry.swap_value(value);
+                    stale_entry.set_expires(expires);
 
                     // Watit until cache state is consistent to call user defined drop
                     // implementation. Both copies of the key (map and slab) are held.
